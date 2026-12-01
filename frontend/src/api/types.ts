@@ -6,6 +6,19 @@ export type DeviceStatus =
 export interface Employee { id: number; name: string; department: string | null; role: Role; active: boolean }
 export interface EmployeeBrief { id: number; name: string }
 
+export interface EmployeeAdmin extends Employee {
+  mobile: string | null; dingtalk_userid: string | null; deactivated_at: string | null; created_at: string
+  owned_count: number; held_count: number
+}
+export interface EmployeeForm {
+  name: string; department: string | null; mobile: string | null; role: Role; dingtalk_userid: string | null
+}
+export interface Holdings { devices: Device[]; pending_applications: number; pending_loan_requests: number }
+export interface OffboardResult {
+  recalled: string[]; cancelled_assign: string[]; cancelled_loans: string[]; cancelled_requests: number
+  follow_up: { code: string; note: string }[]
+}
+
 export interface Device {
   id: number; code: string; brand: string; model: string; color: string | null
   sn: string; imei: string | null; storage: string | null

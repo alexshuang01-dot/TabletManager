@@ -17,8 +17,8 @@ def alembic_config() -> Config:
     return cfg
 
 
-def upgrade_to_head() -> None:
+def upgrade_to_head(revision: str = "head") -> None:
     cfg = alembic_config()
     with engine.begin() as conn:
         cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, revision)

@@ -95,8 +95,10 @@ class Employee(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(64))
     dingtalk_userid: Mapped[str | None] = mapped_column(String(64), unique=True)
     department: Mapped[str | None] = mapped_column(String(128))
+    mobile: Mapped[str | None] = mapped_column(String(32))
     role: Mapped[str] = mapped_column(String(16), default=Role.SALES)
     active: Mapped[bool] = mapped_column(default=True)
+    deactivated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Device(TimestampMixin, Base):

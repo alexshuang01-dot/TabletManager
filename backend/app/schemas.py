@@ -24,9 +24,50 @@ class EmployeeBrief(ORM):
 
 class EmployeeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=64)
-    department: str | None = None
+    department: str | None = Field(default=None, max_length=128)
+    mobile: str | None = Field(default=None, max_length=32)
     role: str = Field(default="sales", pattern="^(admin|sales)$")
-    dingtalk_userid: str | None = None
+    dingtalk_userid: str | None = Field(default=None, max_length=64)
+
+
+class EmployeeUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    department: str | None = Field(default=None, max_length=128)
+    mobile: str | None = Field(default=None, max_length=32)
+    role: str | None = Field(default=None, pattern="^(admin|sales)$")
+    dingtalk_userid: str | None = Field(default=None, max_length=64)
+
+
+class EmployeeAdminOut(ORM):
+    id: int
+    name: str
+    department: str | None
+    mobile: str | None
+    role: str
+    active: bool
+    dingtalk_userid: str | None
+    deactivated_at: datetime | None
+    created_at: datetime
+    owned_count: int = 0  # 长期配备中（含已调出借给别人的）
+    held_count: int = 0   # 当前实际持有（含借用）
+
+
+class DeactivateIn(BaseModel):
+    recall_owned: bool = True
+    reason: str | None = Field(default=None, max_length=200)
+
+
+class FollowUpItem(BaseModel):
+    code: str
+    note: str
+
+
+class OffboardOut(BaseModel):
+    recalled: list[str]
+    cancelled_assign: list[str]
+    cancelled_loans: list[str]
+    cancelled_requests: int
+    follow_up: list[FollowUpItem]
 
 
 # ---------- 认证 ----------
@@ -255,6 +296,12 @@ class IdleReviewIn(BaseModel):
 class ThresholdsIO(BaseModel):
     days: list[int] = Field(min_length=4, max_length=4)
     labels: list[str] = []
+
+
+class HoldingsOut(BaseModel):
+    devices: list[DeviceOut]
+    pending_applications: int
+    pending_loan_requests: int
 
 
 # ---------- 统计 ----------

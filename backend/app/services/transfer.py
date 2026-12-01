@@ -87,6 +87,8 @@ def transition(
             pass
 
     device.status = to_status
+    # 只改了外键，让 owner/holder 关系在下次访问时按新外键重新加载
+    db.expire(device, ["owner", "holder"])
     tx = DeviceTransaction(
         device_id=device.id,
         action=action,

@@ -20,6 +20,7 @@ from ..models import (
     Role,
     TxAction,
 )
+from . import assignment
 from .transfer import TransitionError, transition
 
 L = LoanStatus
@@ -98,12 +99,21 @@ def request_return(db: Session, device: Device, user: Employee, reason: str | No
     loan.status = L.RETURNING
 
 
+def _return_to_stock_if_owner_inactive(db: Session, device: Device, admin: Employee) -> None:
+    """原配备人已停用（离职）时，借用结束后不再回到他名下，而是直接回收入库。"""
+    if device.owner is not None and not device.owner.active:
+        why = f"原配备人{device.owner.name}已停用"
+        assignment.recall(db, device, admin, f"{why}，借用结束后回收")
+        assignment.accept_return(db, device, admin, f"{why}，验收入库")
+
+
 def cancel(db: Session, device: Device, admin: Employee, reason: str | None) -> None:
     loan = _open_loan(db, device, {L.PENDING_SIGN})
     transition(db, device, TxAction.LOAN_CANCEL, admin, reason=reason or "撤销借出")
     loan.status = L.CANCELLED
     loan.closed_at = datetime.now(UTC)
     _maybe_complete(loan.request)
+    _return_to_stock_if_owner_inactive(db, device, admin)
 
 
 def accept(db: Session, device: Device, admin: Employee, reason: str | None) -> None:
@@ -114,4 +124,5 @@ def accept(db: Session, device: Device, admin: Employee, reason: str | None) -> 
     loan.status = L.CLOSED
     loan.closed_at = datetime.now(UTC)
     _maybe_complete(loan.request)
+    _return_to_stock_if_owner_inactive(db, device, admin)
 

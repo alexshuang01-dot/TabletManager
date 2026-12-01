@@ -1,7 +1,7 @@
 import { http } from './client'
 import type {
-  ActivitySummary, Application, Dashboard, Device, Employee, IdleDevice, IdleReport, Loan, LoanRequest,
-  LoanRequestCreate, Thresholds, Transaction,
+  ActivitySummary, Application, Dashboard, Device, Employee, EmployeeAdmin, EmployeeForm, Holdings, IdleDevice, IdleReport, Loan, LoanRequest,
+  LoanRequestCreate, OffboardResult, Thresholds, Transaction,
 } from './types'
 
 const d = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
@@ -14,6 +14,14 @@ export const api = {
   // 管理员
   dashboard: () => d(http.get<Dashboard>('/stats/dashboard')),
   employees: (role?: string) => d(http.get<Employee[]>('/employees', { params: { role } })),
+  manageEmployees: (params: { q?: string; role?: string; include_inactive?: boolean }) =>
+    d(http.get<EmployeeAdmin[]>('/employees/manage', { params })),
+  createEmployee: (body: EmployeeForm) => d(http.post<EmployeeAdmin>('/employees', body)),
+  updateEmployee: (id: number, body: Partial<EmployeeForm>) => d(http.patch<EmployeeAdmin>(`/employees/${id}`, body)),
+  holdings: (id: number) => d(http.get<Holdings>(`/employees/${id}/holdings`)),
+  deactivate: (id: number, body: { recall_owned: boolean; reason?: string }) =>
+    d(http.post<OffboardResult>(`/employees/${id}/deactivate`, body)),
+  activate: (id: number) => d(http.post<EmployeeAdmin>(`/employees/${id}/activate`)),
   devices: (params: { status?: string; q?: string }) => d(http.get<Device[]>('/devices', { params })),
   createDevice: (body: Partial<Device>) => d(http.post<Device>('/devices', body)),
   deviceHistory: (id: number) => d(http.get<Transaction[]>(`/devices/${id}/transactions`)),

@@ -8,6 +8,7 @@
         <el-menu-item index="/admin/applications">长期配备审批</el-menu-item>
         <el-menu-item index="/admin/loans">临时借用管理</el-menu-item>
         <el-menu-item index="/admin/idle">闲置设备管理</el-menu-item>
+        <el-menu-item index="/admin/people">人员管理</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
