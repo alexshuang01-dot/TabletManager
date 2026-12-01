@@ -20,6 +20,7 @@ from ..schemas import (
     TransactionOut,
 )
 from ..services import assignment
+from ..services import loan as loan_svc
 from ..services.transfer import stock_in
 
 router = APIRouter(prefix="/api/devices", tags=["devices"])
@@ -127,5 +128,21 @@ def recall_device(device_id: int, body: RecallIn, db: DB, admin: AdminUser):
 def accept_return(device_id: int, body: ReasonIn, db: DB, admin: AdminUser):
     device = get_device_or_404(db, device_id, lock=True)
     assignment.accept_return(db, device, admin, body.reason)
+    db.commit()
+    return device
+
+
+@router.post("/{device_id}/cancel-loan", response_model=DeviceOut)
+def cancel_loan(device_id: int, body: ReasonIn, db: DB, admin: AdminUser):
+    device = get_device_or_404(db, device_id, lock=True)
+    loan_svc.cancel(db, device, admin, body.reason)
+    db.commit()
+    return device
+
+
+@router.post("/{device_id}/accept-loan", response_model=DeviceOut)
+def accept_loan(device_id: int, body: ReasonIn, db: DB, admin: AdminUser):
+    device = get_device_or_404(db, device_id, lock=True)
+    loan_svc.accept(db, device, admin, body.reason)
     db.commit()
     return device

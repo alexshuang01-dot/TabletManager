@@ -27,6 +27,13 @@ RULES: dict[TxAction, Rule] = {
     TxAction.RETURN_REQUEST: Rule(frozenset({S.ASSIGNED}), S.RETURNING),
     TxAction.RECALL: Rule(frozenset({S.ASSIGNED}), S.RETURNING),
     TxAction.ACCEPT_RETURN: Rule(frozenset({S.RETURNING}), S.IN_STOCK),
+    # 临时借用：在库或长期配备中的设备都可借出，owner 保持不变
+    TxAction.LOAN_OUT: Rule(frozenset({S.IN_STOCK, S.ASSIGNED}), S.LOAN_PENDING),
+    TxAction.LOAN_SIGN: Rule(frozenset({S.LOAN_PENDING}), S.LOANED),
+    TxAction.LOAN_RETURN_REQUEST: Rule(frozenset({S.LOANED}), S.LOAN_RETURNING),
+    # 下面两个的目标状态取决于是否有长期配备人，见 transition()
+    TxAction.LOAN_CANCEL: Rule(frozenset({S.LOAN_PENDING}), S.IN_STOCK),
+    TxAction.LOAN_ACCEPT: Rule(frozenset({S.LOANED, S.LOAN_RETURNING}), S.IN_STOCK),
 }
 
 
@@ -52,6 +59,7 @@ def transition(
         raise TransitionError(f"设备 {device.code} 当前状态为 {current}，不能执行 {action}")
 
     old_holder = device.holder_id
+    to_status = rule.to_status
 
     match action:
         case TxAction.CANCEL_ASSIGN | TxAction.ACCEPT_RETURN:
@@ -65,13 +73,25 @@ def transition(
             device.owner_id = device.holder_id
         case TxAction.RETURN_REQUEST | TxAction.RECALL:
             pass  # 设备仍在销售手中，直到管理员验收
+        case TxAction.LOAN_OUT:
+            if new_holder_id is None:
+                raise TransitionError("借出必须指定借用人")
+            if new_holder_id == device.owner_id:
+                raise TransitionError("不能借给设备的长期配备人本人")
+            device.holder_id = new_holder_id
+        case TxAction.LOAN_CANCEL | TxAction.LOAN_ACCEPT:
+            # 借用结束：回到长期配备人手里，没有则回库存
+            device.holder_id = device.owner_id
+            to_status = S.ASSIGNED if device.owner_id else S.IN_STOCK
+        case TxAction.LOAN_SIGN | TxAction.LOAN_RETURN_REQUEST:
+            pass
 
-    device.status = rule.to_status
+    device.status = to_status
     tx = DeviceTransaction(
         device_id=device.id,
         action=action,
         from_status=current,
-        to_status=rule.to_status,
+        to_status=to_status,
         from_holder_id=old_holder,
         to_holder_id=device.holder_id,
         operator_id=operator.id,

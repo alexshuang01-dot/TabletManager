@@ -11,9 +11,14 @@
     <el-row :gutter="16" style="margin-top: 16px">
       <el-col :md="12">
         <el-card shadow="never" header="待办">
-          <p>待审批申请：<router-link to="/admin/applications">{{ data.pending_applications }}</router-link></p>
+          <p>待审批配备申请：<router-link to="/admin/applications">{{ data.pending_applications }}</router-link></p>
+          <p>待审批借用申请：<router-link to="/admin/loans">{{ data.pending_loan_requests }}</router-link></p>
           <p>待销售签收：{{ data.pending_sign }}</p>
-          <p>待验收入库：<router-link to="/admin/devices?status=returning">{{ data.returning }}</router-link></p>
+          <p>待验收（归还中）：{{ data.returning }}</p>
+          <p>
+            借用逾期未还：
+            <router-link to="/admin/loans" :class="{ danger: data.overdue_loans }">{{ data.overdue_loans }}</router-link>
+          </p>
         </el-card>
       </el-col>
       <el-col :md="12">
@@ -42,7 +47,7 @@ const cards = computed(() => {
     { label: '设备总数', value: d.total },
     { label: '在库', value: d.by_status.in_stock },
     { label: '长期配备', value: d.by_status.assigned },
-    { label: '临时借出', value: d.by_status.loaned },
+    { label: '临时借出', value: d.by_status.loaned + d.by_status.loan_pending + d.by_status.loan_returning },
     { label: '维修中', value: d.by_status.repairing },
     { label: '使用率', value: `${(d.utilization * 100).toFixed(1)}%` },
   ]
@@ -52,5 +57,6 @@ const cards = computed(() => {
 <style scoped>
 .stat { text-align: center; margin-bottom: 16px; }
 .num { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.danger { color: #f56c6c; font-weight: 600; }
 .label { color: #909399; font-size: 13px; margin-top: 4px; }
 </style>

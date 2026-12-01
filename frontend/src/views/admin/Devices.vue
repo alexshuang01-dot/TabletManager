@@ -20,13 +20,18 @@
       <el-table-column label="持有人" width="100">
         <template #default="{ row }">{{ row.holder?.name || '-' }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="260" fixed="right">
+      <el-table-column label="长期配备人" width="100">
+        <template #default="{ row }">{{ row.owner?.name || '-' }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="230" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="showHistory(row)">流转记录</el-button>
           <el-button v-if="row.status === 'in_stock'" link type="primary" @click="openAssign(row)">分配</el-button>
           <el-button v-if="row.status === 'pending_sign'" link type="warning" @click="cancelAssign(row)">撤销分配</el-button>
           <el-button v-if="row.status === 'assigned'" link type="danger" @click="recall(row)">发起回收</el-button>
           <el-button v-if="row.status === 'returning'" link type="success" @click="accept(row)">验收入库</el-button>
+          <el-button v-if="row.status === 'loan_pending'" link type="warning" @click="cancelLoan(row)">撤销借出</el-button>
+          <el-button v-if="['loaned', 'loan_returning'].includes(row.status)" link type="success" @click="acceptLoan(row)">借用验收</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -133,6 +138,15 @@ async function recall(d: Device) {
 async function accept(d: Device) {
   await ElMessageBox.confirm(`确认 ${d.code} 已交回且验收合格（配件齐全）？`, '验收入库')
   await api.acceptReturn(d.id); ElMessage.success('已入库'); load()
+}
+
+async function cancelLoan(d: Device) {
+  await ElMessageBox.confirm(`撤销 ${d.code} 的借出？设备将回到${d.owner?.name || '库存'}。`, '确认')
+  await api.cancelLoan(d.id); load()
+}
+async function acceptLoan(d: Device) {
+  await ElMessageBox.confirm(`确认 ${d.code} 已交回且验收合格？设备将回到${d.owner?.name ? `「${d.owner.name}」的长期配备` : '库存'}。`, '借用验收')
+  await api.acceptLoan(d.id); ElMessage.success('已验收'); load()
 }
 
 // 历史

@@ -18,8 +18,10 @@ class DeviceStatus(StrEnum):
     PENDING_SIGN = "pending_sign"  # 已分配，待销售签收
     ASSIGNED = "assigned"          # 长期配备中
     RETURNING = "returning"        # 归还/回收中，待管理员验收
+    LOAN_PENDING = "loan_pending"  # 临时借出，待借用人签收
+    LOANED = "loaned"              # 临时借出中
+    LOAN_RETURNING = "loan_returning"  # 借用归还中，待验收
     # 以下状态后续迭代使用
-    LOANED = "loaned"              # 临时借出
     REPAIRING = "repairing"        # 维修中
     SCRAPPED = "scrapped"          # 报废
 
@@ -32,12 +34,33 @@ class TxAction(StrEnum):
     RETURN_REQUEST = "return_request"  # 销售提交归还
     RECALL = "recall"                # 管理员发起回收
     ACCEPT_RETURN = "accept_return"  # 管理员验收入库
+    LOAN_OUT = "loan_out"            # 临时借出
+    LOAN_CANCEL = "loan_cancel"      # 撤销未签收的借出
+    LOAN_SIGN = "loan_sign"          # 借用人签收
+    LOAN_RETURN_REQUEST = "loan_return_request"  # 借用人提交归还
+    LOAN_ACCEPT = "loan_accept"      # 管理员验收借用归还
 
 
 class ApplicationStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+
+class LoanRequestStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"      # 已分配设备，借用进行中
+    COMPLETED = "completed"    # 所有设备已归还验收
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+
+class LoanStatus(StrEnum):
+    PENDING_SIGN = "pending_sign"
+    ACTIVE = "active"
+    RETURNING = "returning"
+    CLOSED = "closed"
     CANCELLED = "cancelled"
 
 
@@ -127,6 +150,61 @@ class DeviceAssignment(TimestampMixin, Base):
 
     device: Mapped[Device] = relationship()
     employee: Mapped[Employee] = relationship(foreign_keys=[employee_id])
+
+
+class Activity(TimestampMixin, Base):
+    __tablename__ = "activities"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(128))
+    activity_date: Mapped[date] = mapped_column(Date)
+    location: Mapped[str | None] = mapped_column(String(255))
+    created_by_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+
+
+class LoanRequest(TimestampMixin, Base):
+    """活动临时借用申请。"""
+
+    __tablename__ = "loan_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    applicant_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    activity_id: Mapped[int] = mapped_column(ForeignKey("activities.id"), index=True)
+    start_date: Mapped[date] = mapped_column(Date)
+    due_date: Mapped[date] = mapped_column(Date)  # 预计归还日期
+    quantity: Mapped[int]
+    users: Mapped[str | None] = mapped_column(String(255))  # 使用人员
+    remark: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default=LoanRequestStatus.PENDING, index=True)
+    approver_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approve_comment: Mapped[str | None] = mapped_column(Text)
+
+    applicant: Mapped[Employee] = relationship(foreign_keys=[applicant_id])
+    approver: Mapped[Employee | None] = relationship(foreign_keys=[approver_id])
+    activity: Mapped[Activity] = relationship()
+    loans: Mapped[list["DeviceLoan"]] = relationship(back_populates="request", order_by="DeviceLoan.id")
+
+
+class DeviceLoan(TimestampMixin, Base):
+    """一台设备的一次临时借用。original_owner_id 记录借出时的长期配备人，归还后设备回到此人。"""
+
+    __tablename__ = "device_loans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("loan_requests.id"), index=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), index=True)
+    borrower_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    original_owner_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    due_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default=LoanStatus.PENDING_SIGN, index=True)
+    signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    request: Mapped[LoanRequest] = relationship(back_populates="loans")
+    device: Mapped[Device] = relationship()
+    borrower: Mapped[Employee] = relationship(foreign_keys=[borrower_id])
+    original_owner: Mapped[Employee | None] = relationship(foreign_keys=[original_owner_id])
 
 
 class DeviceTransaction(Base):

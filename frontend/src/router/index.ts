@@ -14,6 +14,7 @@ const router = createRouter({
         { path: 'dashboard', component: () => import('../views/admin/Dashboard.vue'), meta: { title: '首页仪表盘' } },
         { path: 'devices', component: () => import('../views/admin/Devices.vue'), meta: { title: '设备资产档案' } },
         { path: 'applications', component: () => import('../views/admin/Applications.vue'), meta: { title: '长期配备审批' } },
+        { path: 'loans', component: () => import('../views/admin/Loans.vue'), meta: { title: '临时借用管理' } },
       ],
     },
     {
@@ -24,6 +25,7 @@ const router = createRouter({
       children: [
         { path: 'devices', component: () => import('../views/mobile/MyDevices.vue'), meta: { title: '我的设备' } },
         { path: 'apply', component: () => import('../views/mobile/Apply.vue'), meta: { title: '申请长期配备' } },
+        { path: 'loan', component: () => import('../views/mobile/LoanApply.vue'), meta: { title: '活动临时借用' } },
         { path: 'applications', component: () => import('../views/mobile/MyApplications.vue'), meta: { title: '我的申请' } },
       ],
     },

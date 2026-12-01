@@ -23,7 +23,7 @@ async function submit() {
   try {
     await api.apply(reason.value.trim())
     ElMessage.success('已提交，等待管理员审批')
-    router.push('/m/applications')
+    router.push({ path: '/m/applications', query: { tab: 'assign' } })
   } finally { submitting.value = false }
 }
 </script>

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ORM(BaseModel):
@@ -137,6 +137,77 @@ class ApplicationOut(ORM):
     created_at: datetime
 
 
+# ---------- 临时借用 ----------
+class ActivityOut(ORM):
+    id: int
+    name: str
+    activity_date: date
+    location: str | None
+
+
+class ActivitySummary(ActivityOut):
+    request_count: int
+    device_count: int
+    active_count: int
+
+
+class LoanRequestCreate(BaseModel):
+    activity_name: str = Field(min_length=1, max_length=128)
+    activity_date: date
+    location: str | None = Field(default=None, max_length=255)
+    start_date: date
+    due_date: date
+    quantity: int = Field(ge=1, le=50)
+    users: str | None = Field(default=None, max_length=255)
+    remark: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.due_date < self.start_date:
+            raise ValueError("预计归还日期不能早于借用开始日期")
+        return self
+
+
+class LoanApproveIn(BaseModel):
+    device_ids: list[int] = Field(min_length=1)
+    comment: str | None = None
+
+
+class LoanOut(ORM):
+    id: int
+    request_id: int
+    device: DeviceOut
+    borrower: EmployeeBrief
+    original_owner: EmployeeBrief | None
+    due_date: date
+    status: str
+    signed_at: datetime | None
+    closed_at: datetime | None
+    overdue: bool = False
+
+    @model_validator(mode="after")
+    def compute_overdue(self):
+        self.overdue = self.status in ("pending_sign", "active", "returning") and self.due_date < date.today()
+        return self
+
+
+class LoanRequestOut(ORM):
+    id: int
+    applicant: EmployeeBrief
+    activity: ActivityOut
+    start_date: date
+    due_date: date
+    quantity: int
+    users: str | None
+    remark: str | None
+    status: str
+    approver: EmployeeBrief | None
+    approved_at: datetime | None
+    approve_comment: str | None
+    loans: list[LoanOut]
+    created_at: datetime
+
+
 # ---------- 统计 ----------
 class HolderCount(BaseModel):
     employee_id: int
@@ -150,5 +221,7 @@ class DashboardOut(BaseModel):
     pending_applications: int
     pending_sign: int
     returning: int
-    utilization: float  # 长期配备中 / (总数 - 报废)
+    pending_loan_requests: int
+    overdue_loans: int
+    utilization: float  # (长期配备 + 临时借出) / (总数 - 报废)
     holders: list[HolderCount]

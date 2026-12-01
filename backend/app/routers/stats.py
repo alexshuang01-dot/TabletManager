@@ -1,8 +1,20 @@
+from datetime import date
+
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
 from ..deps import DB, AdminUser
-from ..models import ApplicationStatus, Device, DeviceApplication, DeviceStatus, Employee
+from ..models import (
+    ApplicationStatus,
+    Device,
+    DeviceApplication,
+    DeviceLoan,
+    DeviceStatus,
+    Employee,
+    LoanRequest,
+    LoanRequestStatus,
+    LoanStatus,
+)
 from ..schemas import DashboardOut, HolderCount
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
@@ -15,10 +27,21 @@ def dashboard(db: DB, _: AdminUser):
         by_status[status] = count
     total = sum(by_status.values())
     usable = total - by_status[DeviceStatus.SCRAPPED]
-    in_use = by_status[DeviceStatus.ASSIGNED] + by_status[DeviceStatus.LOANED]
+    in_use = (
+        by_status[DeviceStatus.ASSIGNED] + by_status[DeviceStatus.LOANED] + by_status[DeviceStatus.LOAN_RETURNING]
+    )
 
     pending_apps = db.scalar(
         select(func.count()).select_from(DeviceApplication).where(DeviceApplication.status == ApplicationStatus.PENDING)
+    )
+    pending_loans = db.scalar(
+        select(func.count()).select_from(LoanRequest).where(LoanRequest.status == LoanRequestStatus.PENDING)
+    )
+    overdue = db.scalar(
+        select(func.count()).select_from(DeviceLoan).where(
+            DeviceLoan.status.in_((LoanStatus.PENDING_SIGN, LoanStatus.ACTIVE, LoanStatus.RETURNING)),
+            DeviceLoan.due_date < date.today(),
+        )
     )
     holders = db.execute(
         select(Employee.id, Employee.name, func.count(Device.id))
@@ -31,8 +54,10 @@ def dashboard(db: DB, _: AdminUser):
         total=total,
         by_status=by_status,
         pending_applications=pending_apps or 0,
-        pending_sign=by_status[DeviceStatus.PENDING_SIGN],
-        returning=by_status[DeviceStatus.RETURNING],
+        pending_sign=by_status[DeviceStatus.PENDING_SIGN] + by_status[DeviceStatus.LOAN_PENDING],
+        returning=by_status[DeviceStatus.RETURNING] + by_status[DeviceStatus.LOAN_RETURNING],
+        pending_loan_requests=pending_loans or 0,
+        overdue_loans=overdue or 0,
         utilization=round(in_use / usable, 4) if usable else 0.0,
         holders=[HolderCount(employee_id=i, name=n, count=c) for i, n, c in holders],
     )

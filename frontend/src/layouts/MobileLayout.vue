@@ -8,6 +8,7 @@
     <nav class="tabbar">
       <router-link to="/m/devices">我的设备</router-link>
       <router-link to="/m/apply">申请配备</router-link>
+      <router-link to="/m/loan">活动借用</router-link>
       <router-link to="/m/applications">我的申请</router-link>
     </nav>
   </div>

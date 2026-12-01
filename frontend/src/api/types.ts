@@ -1,5 +1,7 @@
 export type Role = 'admin' | 'sales'
-export type DeviceStatus = 'in_stock' | 'pending_sign' | 'assigned' | 'returning' | 'loaned' | 'repairing' | 'scrapped'
+export type DeviceStatus =
+  | 'in_stock' | 'pending_sign' | 'assigned' | 'returning'
+  | 'loan_pending' | 'loaned' | 'loan_returning' | 'repairing' | 'scrapped'
 
 export interface Employee { id: number; name: string; department: string | null; role: Role; active: boolean }
 export interface EmployeeBrief { id: number; name: string }
@@ -26,24 +28,57 @@ export interface Application {
   device: Device | null; created_at: string
 }
 
+export interface Activity { id: number; name: string; activity_date: string; location: string | null }
+export interface ActivitySummary extends Activity { request_count: number; device_count: number; active_count: number }
+
+export interface Loan {
+  id: number; request_id: number; device: Device; borrower: EmployeeBrief
+  original_owner: EmployeeBrief | null; due_date: string
+  status: 'pending_sign' | 'active' | 'returning' | 'closed' | 'cancelled'
+  signed_at: string | null; closed_at: string | null; overdue: boolean
+}
+
+export interface LoanRequest {
+  id: number; applicant: EmployeeBrief; activity: Activity
+  start_date: string; due_date: string; quantity: number; users: string | null; remark: string | null
+  status: 'pending' | 'approved' | 'completed' | 'rejected' | 'cancelled'
+  approver: EmployeeBrief | null; approved_at: string | null; approve_comment: string | null
+  loans: Loan[]; created_at: string
+}
+
+export interface LoanRequestCreate {
+  activity_name: string; activity_date: string; location: string | null
+  start_date: string; due_date: string; quantity: number; users: string | null; remark: string | null
+}
+
 export interface Dashboard {
   total: number; by_status: Record<DeviceStatus, number>
   pending_applications: number; pending_sign: number; returning: number
+  pending_loan_requests: number; overdue_loans: number
   utilization: number; holders: { employee_id: number; name: string; count: number }[]
 }
 
 export const STATUS_LABEL: Record<string, string> = {
   in_stock: '在库', pending_sign: '待签收', assigned: '长期配备', returning: '归还中',
-  loaned: '临时借出', repairing: '维修中', scrapped: '已报废',
+  loan_pending: '借出待签收', loaned: '临时借出', loan_returning: '借用归还中',
+  repairing: '维修中', scrapped: '已报废',
 }
 export const STATUS_TAG: Record<string, 'success' | 'warning' | 'info' | 'danger' | 'primary'> = {
   in_stock: 'success', pending_sign: 'warning', assigned: 'primary', returning: 'warning',
-  loaned: 'primary', repairing: 'danger', scrapped: 'info',
+  loan_pending: 'warning', loaned: 'primary', loan_returning: 'warning', repairing: 'danger', scrapped: 'info',
 }
 export const ACTION_LABEL: Record<string, string> = {
   stock_in: '采购入库', assign: '分配', cancel_assign: '撤销分配', sign: '签收',
   return_request: '提交归还', recall: '发起回收', accept_return: '验收入库',
+  loan_out: '临时借出', loan_cancel: '撤销借出', loan_sign: '借用签收',
+  loan_return_request: '借用归还', loan_accept: '借用验收',
 }
 export const APP_STATUS_LABEL: Record<string, string> = {
   pending: '待审批', approved: '已通过', rejected: '已驳回', cancelled: '已撤回',
+}
+export const LOAN_REQ_STATUS_LABEL: Record<string, string> = {
+  pending: '待审批', approved: '借用中', completed: '已完成', rejected: '已驳回', cancelled: '已撤回',
+}
+export const LOAN_STATUS_LABEL: Record<string, string> = {
+  pending_sign: '待签收', active: '使用中', returning: '归还中', closed: '已归还', cancelled: '已撤销',
 }
