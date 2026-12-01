@@ -34,6 +34,8 @@ RULES: dict[TxAction, Rule] = {
     # 下面两个的目标状态取决于是否有长期配备人，见 transition()
     TxAction.LOAN_CANCEL: Rule(frozenset({S.LOAN_PENDING}), S.IN_STOCK),
     TxAction.LOAN_ACCEPT: Rule(frozenset({S.LOANED, S.LOAN_RETURNING}), S.IN_STOCK),
+    # 报废：只能对已回到库存的设备操作，不可逆
+    TxAction.SCRAP: Rule(frozenset({S.IN_STOCK}), S.SCRAPPED),
 }
 
 
@@ -83,7 +85,7 @@ def transition(
             # 借用结束：回到长期配备人手里，没有则回库存
             device.holder_id = device.owner_id
             to_status = S.ASSIGNED if device.owner_id else S.IN_STOCK
-        case TxAction.LOAN_SIGN | TxAction.LOAN_RETURN_REQUEST:
+        case TxAction.LOAN_SIGN | TxAction.LOAN_RETURN_REQUEST | TxAction.SCRAP:
             pass
 
     device.status = to_status

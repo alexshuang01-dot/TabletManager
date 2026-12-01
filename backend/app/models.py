@@ -39,6 +39,7 @@ class TxAction(StrEnum):
     LOAN_SIGN = "loan_sign"          # 借用人签收
     LOAN_RETURN_REQUEST = "loan_return_request"  # 借用人提交归还
     LOAN_ACCEPT = "loan_accept"      # 管理员验收借用归还
+    SCRAP = "scrap"                  # 报废
 
 
 class ApplicationStatus(StrEnum):
@@ -283,3 +284,16 @@ class SystemSetting(Base):
     value: Mapped[dict | list] = mapped_column(JSON)
     updated_by_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class DevicePhoto(Base):
+    __tablename__ = "device_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), index=True)
+    stored_name: Mapped[str] = mapped_column(String(64), unique=True)  # 磁盘上的文件名（随机）
+    original_name: Mapped[str | None] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(32))
+    size: Mapped[int]
+    uploaded_by_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

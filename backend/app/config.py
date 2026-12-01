@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     device_code_prefix: str = "TB"
     # 计算闲置天数时使用的时区
     timezone: str = "Asia/Shanghai"
+    # 设备照片存放目录（Docker 中挂载为数据卷）
+    upload_dir: str = "./data/uploads"
+    max_photo_mb: int = 5
 
 
 settings = Settings()

@@ -21,6 +21,9 @@ services:
       DATABASE_URL: postgresql+psycopg://tablet:tablet@db:5432/tablet
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       ENABLE_DEV_LOGIN: ${ENABLE_DEV_LOGIN:-true}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -37,3 +40,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

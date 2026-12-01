@@ -1,6 +1,8 @@
 import os
+import tempfile
 
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://tablet:tablet@localhost:5432/tablet_test")
+os.environ.setdefault("UPLOAD_DIR", tempfile.mkdtemp(prefix="tm-uploads-"))
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

@@ -97,8 +97,9 @@ class DeviceCreate(BaseModel):
 class DeviceUpdate(BaseModel):
     """只允许修改档案信息，状态和归属不能通过这里改。"""
 
-    brand: str | None = None
-    model: str | None = None
+    brand: str | None = Field(default=None, min_length=1, max_length=64)
+    model: str | None = Field(default=None, min_length=1, max_length=64)
+    sn: str | None = Field(default=None, min_length=1, max_length=64)
     color: str | None = None
     imei: str | None = None
     storage: str | None = None
@@ -145,6 +146,26 @@ class ReasonIn(BaseModel):
 
 class RecallIn(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
+
+
+class PhotoOut(ORM):
+    id: int
+    original_name: str | None
+    content_type: str
+    size: int
+    created_at: datetime
+
+
+class ImportErrorOut(BaseModel):
+    row: int
+    field: str
+    message: str
+
+
+class ImportResultOut(BaseModel):
+    total: int
+    errors: list[ImportErrorOut]
+    created: list[str]  # 导入成功的设备编号（dry_run 时为空）
 
 
 class AssignIn(BaseModel):

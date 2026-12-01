@@ -1,7 +1,7 @@
 import { http } from './client'
 import type {
   ActivitySummary, Application, Dashboard, Device, Employee, EmployeeAdmin, EmployeeForm, Holdings, IdleDevice, IdleReport, Loan, LoanRequest,
-  LoanRequestCreate, OffboardResult, Thresholds, Transaction,
+  ImportResult, LoanRequestCreate, OffboardResult, Photo, Thresholds, Transaction,
 } from './types'
 
 const d = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
@@ -24,6 +24,22 @@ export const api = {
   activate: (id: number) => d(http.post<EmployeeAdmin>(`/employees/${id}/activate`)),
   devices: (params: { status?: string; q?: string }) => d(http.get<Device[]>('/devices', { params })),
   createDevice: (body: Partial<Device>) => d(http.post<Device>('/devices', body)),
+  updateDevice: (id: number, body: Partial<Device>) => d(http.patch<Device>(`/devices/${id}`, body)),
+  scrap: (id: number, reason: string) => d(http.post<Device>(`/devices/${id}/scrap`, { reason })),
+  photos: (deviceId: number) => d(http.get<Photo[]>(`/devices/${deviceId}/photos`)),
+  uploadPhoto: (deviceId: number, file: File) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return d(http.post<Photo>(`/devices/${deviceId}/photos`, fd))
+  },
+  deletePhoto: (id: number) => http.delete(`/photos/${id}`),
+  photoBlob: (id: number) => d(http.get<Blob>(`/photos/${id}`, { responseType: 'blob' })),
+  importTemplate: () => d(http.get<Blob>('/devices/import-template', { responseType: 'blob' })),
+  importDevices: (file: File, dry_run: boolean) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return d(http.post<ImportResult>('/devices/import', fd, { params: { dry_run } }))
+  },
   deviceHistory: (id: number) => d(http.get<Transaction[]>(`/devices/${id}/transactions`)),
   assign: (id: number, employee_id: number) => d(http.post<Device>(`/devices/${id}/assign`, { employee_id })),
   cancelAssign: (id: number) => d(http.post<Device>(`/devices/${id}/cancel-assign`, {})),
@@ -66,3 +82,14 @@ export const api = {
 }
 
 export const fmtTime = (s: string | null) => (s ? new Date(s).toLocaleString('zh-CN', { hour12: false }) : '-')
+
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)  // 部分浏览器要求链接在文档中，download 文件名才生效
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

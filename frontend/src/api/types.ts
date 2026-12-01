@@ -76,6 +76,9 @@ export interface IdleDevice {
   pending_report: { id: number; reason: string; status: string; created_at: string } | null
 }
 
+export interface Photo { id: number; original_name: string | null; content_type: string; size: number; created_at: string }
+export interface ImportResult { total: number; errors: { row: number; field: string; message: string }[]; created: string[] }
+
 export interface Thresholds { days: number[]; labels: string[] }
 
 export const IDLE_LEVEL_TAG: ('success' | 'info' | 'warning' | 'danger')[] = ['success', 'info', 'warning', 'danger', 'danger']
@@ -104,7 +107,7 @@ export const ACTION_LABEL: Record<string, string> = {
   stock_in: '采购入库', assign: '分配', cancel_assign: '撤销分配', sign: '签收',
   return_request: '提交归还', recall: '发起回收', accept_return: '验收入库',
   loan_out: '临时借出', loan_cancel: '撤销借出', loan_sign: '借用签收',
-  loan_return_request: '借用归还', loan_accept: '借用验收',
+  loan_return_request: '借用归还', loan_accept: '借用验收', scrap: '报废',
 }
 export const APP_STATUS_LABEL: Record<string, string> = {
   pending: '待审批', approved: '已通过', rejected: '已驳回', cancelled: '已撤回',

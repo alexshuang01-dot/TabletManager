@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from .db import SessionLocal
 from .migrate import upgrade_to_head
-from .routers import applications, auth, devices, employees, idle, loans, my, stats
+from .routers import applications, auth, devices, employees, idle, loans, my, photos, stats
 from .seed import seed_if_empty
 from .services.transfer import TransitionError
 
@@ -39,5 +39,5 @@ def health():
     return {"ok": True}
 
 
-for r in (auth, employees, devices, applications, loans, idle, my, stats):
+for r in (auth, employees, devices, applications, loans, idle, my, photos, stats):
     app.include_router(r.router)
