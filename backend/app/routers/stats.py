@@ -11,11 +11,14 @@ from ..models import (
     DeviceLoan,
     DeviceStatus,
     Employee,
+    IdleReport,
+    IdleReportStatus,
     LoanRequest,
     LoanRequestStatus,
     LoanStatus,
 )
 from ..schemas import DashboardOut, HolderCount
+from ..services import idle
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
@@ -43,6 +46,10 @@ def dashboard(db: DB, _: AdminUser):
             DeviceLoan.due_date < date.today(),
         )
     )
+    idle_infos = idle.compute(db)
+    pending_idle = db.scalar(
+        select(func.count()).select_from(IdleReport).where(IdleReport.status == IdleReportStatus.PENDING)
+    )
     holders = db.execute(
         select(Employee.id, Employee.name, func.count(Device.id))
         .join(Device, Device.holder_id == Employee.id)
@@ -58,6 +65,9 @@ def dashboard(db: DB, _: AdminUser):
         returning=by_status[DeviceStatus.RETURNING] + by_status[DeviceStatus.LOAN_RETURNING],
         pending_loan_requests=pending_loans or 0,
         overdue_loans=overdue or 0,
+        idle_warning=sum(1 for i in idle_infos if i.level >= 1),
+        idle_suggest_recall=sum(1 for i in idle_infos if i.level >= len(idle.DEFAULT_THRESHOLDS)),
+        pending_idle_reports=pending_idle or 0,
         utilization=round(in_use / usable, 4) if usable else 0.0,
         holders=[HolderCount(employee_id=i, name=n, count=c) for i, n, c in holders],
     )

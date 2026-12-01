@@ -208,6 +208,55 @@ class LoanRequestOut(ORM):
     created_at: datetime
 
 
+# ---------- 闲置管理 ----------
+class IdleReportOut(ORM):
+    id: int
+    device: DeviceOut
+    employee: EmployeeBrief
+    reason: str
+    status: str
+    reviewer: EmployeeBrief | None
+    reviewed_at: datetime | None
+    review_comment: str | None
+    created_at: datetime
+
+
+class IdleReportBrief(ORM):
+    id: int
+    reason: str
+    status: str
+    created_at: datetime
+
+
+class IdleDeviceOut(ORM):
+    device: DeviceOut
+    owner: EmployeeBrief
+    last_used_at: datetime
+    last_used_source: str
+    idle_days: int
+    level: int  # 0 正常 1 关注 2 提醒 3 重点预警 4 建议回收
+    level_label: str
+    pending_report: IdleReportBrief | None
+
+
+class UsageIn(BaseModel):
+    note: str | None = Field(default=None, max_length=500)
+
+
+class IdleReportIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class IdleReviewIn(BaseModel):
+    decision: str = Field(pattern="^(recall|keep)$")
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class ThresholdsIO(BaseModel):
+    days: list[int] = Field(min_length=4, max_length=4)
+    labels: list[str] = []
+
+
 # ---------- 统计 ----------
 class HolderCount(BaseModel):
     employee_id: int
@@ -223,5 +272,8 @@ class DashboardOut(BaseModel):
     returning: int
     pending_loan_requests: int
     overdue_loans: int
+    idle_warning: int  # 闲置等级 >= 1（关注及以上）
+    idle_suggest_recall: int  # 达到“建议回收”
+    pending_idle_reports: int
     utilization: float  # (长期配备 + 临时借出) / (总数 - 报废)
     holders: list[HolderCount]

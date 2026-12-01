@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .db import Base, SessionLocal, engine
-from .routers import applications, auth, devices, employees, loans, my, stats
+from .routers import applications, auth, devices, employees, idle, loans, my, stats
 from .seed import seed_if_empty
 from .services.transfer import TransitionError
 
@@ -39,5 +39,5 @@ def health():
     return {"ok": True}
 
 
-for r in (auth, employees, devices, applications, loans, my, stats):
+for r in (auth, employees, devices, applications, loans, idle, my, stats):
     app.include_router(r.router)

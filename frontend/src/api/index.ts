@@ -1,6 +1,7 @@
 import { http } from './client'
 import type {
-  ActivitySummary, Application, Dashboard, Device, Employee, Loan, LoanRequest, LoanRequestCreate, Transaction,
+  ActivitySummary, Application, Dashboard, Device, Employee, IdleDevice, IdleReport, Loan, LoanRequest,
+  LoanRequestCreate, Thresholds, Transaction,
 } from './types'
 
 const d = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
@@ -32,6 +33,12 @@ export const api = {
   cancelLoan: (deviceId: number) => d(http.post<Device>(`/devices/${deviceId}/cancel-loan`, {})),
   acceptLoan: (deviceId: number, reason?: string) => d(http.post<Device>(`/devices/${deviceId}/accept-loan`, { reason })),
   activities: () => d(http.get<ActivitySummary[]>('/activities')),
+  idleDevices: (min_level = 0) => d(http.get<IdleDevice[]>('/idle/devices', { params: { min_level } })),
+  idleReports: (status?: string) => d(http.get<IdleReport[]>('/idle/reports', { params: { status } })),
+  reviewIdle: (id: number, decision: 'recall' | 'keep', comment?: string) =>
+    d(http.post<IdleReport>(`/idle/reports/${id}/review`, { decision, comment })),
+  thresholds: () => d(http.get<Thresholds>('/settings/idle-thresholds')),
+  saveThresholds: (days: number[]) => d(http.put<Thresholds>('/settings/idle-thresholds', { days })),
 
   // 销售
   myDevices: () => d(http.get<Device[]>('/my/devices')),
@@ -45,6 +52,9 @@ export const api = {
   myLoanRequests: () => d(http.get<LoanRequest[]>('/loan-requests/mine')),
   cancelLoanRequest: (id: number) => d(http.post<LoanRequest>(`/loan-requests/${id}/cancel`)),
   myLoans: () => d(http.get<Loan[]>('/my/loans')),
+  myUsage: () => d(http.get<IdleDevice[]>('/my/usage')),
+  confirmUse: (id: number, note?: string) => http.post(`/my/devices/${id}/confirm-use`, { note }),
+  reportIdle: (id: number, reason: string) => http.post(`/my/devices/${id}/report-idle`, { reason }),
 }
 
 export const fmtTime = (s: string | null) => (s ? new Date(s).toLocaleString('zh-CN', { hour12: false }) : '-')

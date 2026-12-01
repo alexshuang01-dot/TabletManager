@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, Text, func
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -62,6 +62,18 @@ class LoanStatus(StrEnum):
     RETURNING = "returning"
     CLOSED = "closed"
     CANCELLED = "cancelled"
+
+
+class UsageStatus(StrEnum):
+    IN_USE = "in_use"
+
+
+class IdleReportStatus(StrEnum):
+    PENDING = "pending"      # 待管理员处理
+    RECALLED = "recalled"    # 管理员决定回收
+    KEPT = "kept"            # 管理员决定继续配备
+    WITHDRAWN = "withdrawn"  # 销售撤回（重新确认在用）
+    RETURNED = "returned"    # 销售已主动归还设备
 
 
 class AssignmentStatus(StrEnum):
@@ -226,3 +238,46 @@ class DeviceTransaction(Base):
     from_holder: Mapped[Employee | None] = relationship(foreign_keys=[from_holder_id])
     to_holder: Mapped[Employee | None] = relationship(foreign_keys=[to_holder_id])
     operator: Mapped[Employee] = relationship(foreign_keys=[operator_id])
+
+
+class DeviceUsageReport(Base):
+    """销售的使用情况反馈（确认“仍在使用”）。用于计算最后使用日期。"""
+
+    __tablename__ = "device_usage_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), index=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default=UsageStatus.IN_USE)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class IdleReport(TimestampMixin, Base):
+    """销售主动申报闲置，由管理员审核决定是否回收。"""
+
+    __tablename__ = "idle_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), index=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default=IdleReportStatus.PENDING, index=True)
+    reviewer_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_comment: Mapped[str | None] = mapped_column(Text)
+
+    device: Mapped[Device] = relationship()
+    employee: Mapped[Employee] = relationship(foreign_keys=[employee_id])
+    reviewer: Mapped[Employee | None] = relationship(foreign_keys=[reviewer_id])
+
+
+class SystemSetting(Base):
+    """键值配置，如闲置预警阈值。"""
+
+    __tablename__ = "system_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict | list] = mapped_column(JSON)
+    updated_by_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

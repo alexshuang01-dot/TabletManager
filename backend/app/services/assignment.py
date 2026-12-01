@@ -14,6 +14,8 @@ from ..models import (
     Device,
     DeviceAssignment,
     Employee,
+    IdleReport,
+    IdleReportStatus,
     Role,
     TxAction,
 )
@@ -31,6 +33,16 @@ def _open_assignment(db: Session, device: Device, statuses: set[str]) -> DeviceA
     if a is None:
         raise TransitionError(f"设备 {device.code} 没有进行中的配备记录")
     return a
+
+
+def _close_idle_reports(db: Session, device: Device, status: IdleReportStatus, operator: Employee) -> None:
+    """设备离开长期配备时，结束它的待处理闲置申报。"""
+    for r in db.scalars(
+        select(IdleReport).where(IdleReport.device_id == device.id, IdleReport.status == IdleReportStatus.PENDING)
+    ):
+        r.status = status
+        r.reviewer_id = operator.id
+        r.reviewed_at = datetime.now(UTC)
 
 
 def assign(
@@ -77,6 +89,7 @@ def request_return(db: Session, device: Device, user: Employee, reason: str | No
         raise TransitionError("只能归还自己长期配备的设备")
     a = _open_assignment(db, device, {A.ACTIVE})
     transition(db, device, TxAction.RETURN_REQUEST, user, reason=reason or "销售主动归还")
+    _close_idle_reports(db, device, IdleReportStatus.RETURNED, user)
     a.status = A.RETURNING
     a.return_reason = reason
 
@@ -84,6 +97,7 @@ def request_return(db: Session, device: Device, user: Employee, reason: str | No
 def recall(db: Session, device: Device, operator: Employee, reason: str) -> None:
     a = _open_assignment(db, device, {A.ACTIVE})
     transition(db, device, TxAction.RECALL, operator, reason=reason)
+    _close_idle_reports(db, device, IdleReportStatus.RECALLED, operator)
     a.status = A.RETURNING
     a.return_reason = reason
 

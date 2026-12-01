@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     # 开发登录：选择员工直接登录。接入钉钉免登后应关闭。
     enable_dev_login: bool = True
     device_code_prefix: str = "TB"
+    # 计算闲置天数时使用的时区
+    timezone: str = "Asia/Shanghai"
 
 
 settings = Settings()

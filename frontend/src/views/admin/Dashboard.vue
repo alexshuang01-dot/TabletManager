@@ -15,6 +15,11 @@
           <p>待审批借用申请：<router-link to="/admin/loans">{{ data.pending_loan_requests }}</router-link></p>
           <p>待销售签收：{{ data.pending_sign }}</p>
           <p>待验收（归还中）：{{ data.returning }}</p>
+          <p>待处理闲置申报：<router-link to="/admin/idle?tab=reports">{{ data.pending_idle_reports }}</router-link></p>
+          <p>
+            闲置达到"建议回收"：
+            <router-link to="/admin/idle" :class="{ danger: data.idle_suggest_recall }">{{ data.idle_suggest_recall }}</router-link>
+          </p>
           <p>
             借用逾期未还：
             <router-link to="/admin/loans" :class="{ danger: data.overdue_loans }">{{ data.overdue_loans }}</router-link>
@@ -48,7 +53,7 @@ const cards = computed(() => {
     { label: '在库', value: d.by_status.in_stock },
     { label: '长期配备', value: d.by_status.assigned },
     { label: '临时借出', value: d.by_status.loaned + d.by_status.loan_pending + d.by_status.loan_returning },
-    { label: '维修中', value: d.by_status.repairing },
+    { label: '闲置预警', value: d.idle_warning },
     { label: '使用率', value: `${(d.utilization * 100).toFixed(1)}%` },
   ]
 })

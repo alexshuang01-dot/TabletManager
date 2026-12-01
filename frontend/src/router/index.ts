@@ -15,6 +15,7 @@ const router = createRouter({
         { path: 'devices', component: () => import('../views/admin/Devices.vue'), meta: { title: '设备资产档案' } },
         { path: 'applications', component: () => import('../views/admin/Applications.vue'), meta: { title: '长期配备审批' } },
         { path: 'loans', component: () => import('../views/admin/Loans.vue'), meta: { title: '临时借用管理' } },
+        { path: 'idle', component: () => import('../views/admin/Idle.vue'), meta: { title: '闲置设备管理' } },
       ],
     },
     {

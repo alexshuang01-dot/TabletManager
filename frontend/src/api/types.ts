@@ -51,10 +51,30 @@ export interface LoanRequestCreate {
   start_date: string; due_date: string; quantity: number; users: string | null; remark: string | null
 }
 
+export interface IdleReport {
+  id: number; device: Device; employee: EmployeeBrief; reason: string
+  status: 'pending' | 'recalled' | 'kept' | 'withdrawn' | 'returned'
+  reviewer: EmployeeBrief | null; reviewed_at: string | null; review_comment: string | null; created_at: string
+}
+
+export interface IdleDevice {
+  device: Device; owner: EmployeeBrief; last_used_at: string; last_used_source: string
+  idle_days: number; level: number; level_label: string
+  pending_report: { id: number; reason: string; status: string; created_at: string } | null
+}
+
+export interface Thresholds { days: number[]; labels: string[] }
+
+export const IDLE_LEVEL_TAG: ('success' | 'info' | 'warning' | 'danger')[] = ['success', 'info', 'warning', 'danger', 'danger']
+export const IDLE_REPORT_STATUS_LABEL: Record<string, string> = {
+  pending: '待处理', recalled: '已回收', kept: '继续配备', withdrawn: '已撤回', returned: '已归还',
+}
+
 export interface Dashboard {
   total: number; by_status: Record<DeviceStatus, number>
   pending_applications: number; pending_sign: number; returning: number
   pending_loan_requests: number; overdue_loans: number
+  idle_warning: number; idle_suggest_recall: number; pending_idle_reports: number
   utilization: number; holders: { employee_id: number; name: string; count: number }[]
 }
 
