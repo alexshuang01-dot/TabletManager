@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tablet
+      POSTGRES_PASSWORD: tablet
+      POSTGRES_DB: tablet
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tablet"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://tablet:tablet@db:5432/tablet
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      ENABLE_DEV_LOGIN: ${ENABLE_DEV_LOGIN:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
