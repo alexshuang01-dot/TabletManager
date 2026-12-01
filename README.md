@@ -110,10 +110,22 @@ frontend/src/
 - 销售查看设备记录时，只能看到与自己相关的流转。
 - 管理员接口都要求 `role=admin`。
 
+## 数据库迁移
+
+用 Alembic 管理表结构，服务启动时会自动执行 `upgrade head`。v0.3 及之前用 `create_all` 建的老库，也会在启动时自动接入迁移体系。
+
+修改 `models.py` 后，生成一个新的迁移脚本：
+
+```bash
+cd backend
+.venv/bin/alembic revision --autogenerate -m "说明"
+```
+
+`tests/test_migrations.py` 会检查 models 和迁移脚本是否一致，忘了生成迁移时测试会失败。
+
 ## 当前的临时方案
 
 - **登录**：目前用"开发登录"，直接选择员工身份进入（`ENABLE_DEV_LOGIN=true`）。接入钉钉后改为免登：`code → userid → employees.dingtalk_userid`。上线前必须关闭开发登录，并修改 `JWT_SECRET`。
-- **建表**：用 `create_all` 自动建表。表结构稳定后切换到 Alembic 迁移。
 
 ## 后续路线
 

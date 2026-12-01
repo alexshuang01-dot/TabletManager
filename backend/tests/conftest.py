@@ -5,14 +5,21 @@ os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://tablet:tablet@localh
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.db import Base, engine  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from app.db import engine  # noqa: E402
 from app.main import app  # noqa: E402
+
+
+def reset_schema() -> None:
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
 
 
 @pytest.fixture()
 def client():
-    Base.metadata.drop_all(engine)
-    with TestClient(app) as c:  # lifespan 会建表并写入种子数据
+    reset_schema()
+    with TestClient(app) as c:  # lifespan 会执行迁移并写入种子数据
         yield c
 
 

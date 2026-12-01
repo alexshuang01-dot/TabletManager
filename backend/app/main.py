@@ -4,7 +4,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .db import Base, SessionLocal, engine
+from .db import SessionLocal
+from .migrate import upgrade_to_head
 from .routers import applications, auth, devices, employees, idle, loans, my, stats
 from .seed import seed_if_empty
 from .services.transfer import TransitionError
@@ -12,8 +13,7 @@ from .services.transfer import TransitionError
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # v0 直接建表；表结构稳定后切换到 Alembic 迁移
-    Base.metadata.create_all(engine)
+    upgrade_to_head()
     with SessionLocal() as db:
         seed_if_empty(db)
     yield
