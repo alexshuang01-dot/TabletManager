@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query, Response
 from sqlalchemy import func, select
 
 from ..deps import DB, AdminUser
@@ -17,8 +17,9 @@ from ..models import (
     LoanRequestStatus,
     LoanStatus,
 )
-from ..schemas import DashboardOut, HolderCount
+from ..schemas import DashboardOut, HolderCount, OverviewOut, TrendPoint, TxPageOut
 from ..services import idle
+from ..services import stats as stats_svc
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
@@ -71,3 +72,51 @@ def dashboard(db: DB, _: AdminUser):
         utilization=round(in_use / usable, 4) if usable else 0.0,
         holders=[HolderCount(employee_id=i, name=n, count=c) for i, n, c in holders],
     )
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _xlsx(data: bytes, name: str) -> Response:
+    return Response(data, media_type=XLSX, headers={"Content-Disposition": f"attachment; filename*=UTF-8''{name}"})
+
+
+def _filter(employee_id, q, action, date_from, date_to) -> stats_svc.TxFilter:
+    return stats_svc.TxFilter(employee_id=employee_id, q=q or None, action=action or None,
+                              date_from=date_from, date_to=date_to)
+
+
+@router.get("/overview", response_model=OverviewOut)
+def overview(db: DB, _: AdminUser):
+    return stats_svc.overview(db)
+
+
+@router.get("/trend", response_model=list[TrendPoint])
+def trend(db: DB, _: AdminUser, months: int = Query(12, ge=1, le=36)):
+    return stats_svc.trend(db, months)
+
+
+@router.get("/transactions", response_model=TxPageOut)
+def transactions(
+    db: DB, _: AdminUser,
+    employee_id: int | None = None, q: str | None = None, action: str | None = None,
+    date_from: date | None = None, date_to: date | None = None,
+    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=200),
+):
+    total, items = stats_svc.search_transactions(db, _filter(employee_id, q, action, date_from, date_to), page, page_size)
+    return TxPageOut(total=total, items=items)
+
+
+@router.get("/export/devices")
+def export_devices(db: DB, _: AdminUser):
+    return _xlsx(stats_svc.export_devices(db), f"devices-{date.today():%Y%m%d}.xlsx")
+
+
+@router.get("/export/transactions")
+def export_transactions(
+    db: DB, _: AdminUser,
+    employee_id: int | None = None, q: str | None = None, action: str | None = None,
+    date_from: date | None = None, date_to: date | None = None,
+):
+    data = stats_svc.export_transactions(db, _filter(employee_id, q, action, date_from, date_to))
+    return _xlsx(data, f"transactions-{date.today():%Y%m%d}.xlsx")

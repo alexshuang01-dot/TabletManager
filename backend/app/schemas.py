@@ -345,3 +345,62 @@ class DashboardOut(BaseModel):
     pending_idle_reports: int
     utilization: float  # (长期配备 + 临时借出) / (总数 - 报废)
     holders: list[HolderCount]
+
+
+# ---------- 数据统计 ----------
+class DeptCount(BaseModel):
+    department: str
+    count: int
+
+
+class ModelCount(BaseModel):
+    model: str
+    total: int
+    in_use: int
+
+
+class HolderStat(BaseModel):
+    employee_id: int
+    name: str
+    department: str | None
+    owned: int
+    borrowing: int
+    max_idle_days: int | None
+
+
+class OverviewOut(BaseModel):
+    total: int
+    by_status: dict[str, int]
+    utilization: float
+    idle_levels: list[int]
+    idle_level_labels: list[str]
+    loans_this_month: int
+    by_department: list[DeptCount]
+    by_model: list[ModelCount]
+    holders: list[HolderStat]
+
+
+class TrendPoint(BaseModel):
+    month: str
+    stock_in: int
+    assigned: int
+    loaned: int
+    returned: int
+    utilization: float | None  # 月末（当月为当前）使用率；当时没有设备则为空
+    total: int
+
+
+class DeviceBrief(ORM):
+    id: int
+    code: str
+    brand: str
+    model: str
+
+
+class TxRecordOut(TransactionOut):
+    device: DeviceBrief
+
+
+class TxPageOut(BaseModel):
+    total: int
+    items: list[TxRecordOut]

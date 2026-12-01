@@ -118,3 +118,17 @@ export const LOAN_REQ_STATUS_LABEL: Record<string, string> = {
 export const LOAN_STATUS_LABEL: Record<string, string> = {
   pending_sign: '待签收', active: '使用中', returning: '归还中', closed: '已归还', cancelled: '已撤销',
 }
+
+export interface Overview {
+  total: number; by_status: Record<DeviceStatus, number>; utilization: number
+  idle_levels: number[]; idle_level_labels: string[]; loans_this_month: number
+  by_department: { department: string; count: number }[]
+  by_model: { model: string; total: number; in_use: number }[]
+  holders: { employee_id: number; name: string; department: string | null; owned: number; borrowing: number; max_idle_days: number | null }[]
+}
+export interface TrendPoint {
+  month: string; stock_in: number; assigned: number; loaned: number; returned: number
+  utilization: number | null; total: number
+}
+export interface TxRecord extends Transaction { device: { id: number; code: string; brand: string; model: string } }
+export interface TxFilter { employee_id?: number; q?: string; action?: string; date_from?: string; date_to?: string }

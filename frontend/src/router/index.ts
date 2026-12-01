@@ -16,6 +16,7 @@ const router = createRouter({
         { path: 'applications', component: () => import('../views/admin/Applications.vue'), meta: { title: '长期配备审批' } },
         { path: 'loans', component: () => import('../views/admin/Loans.vue'), meta: { title: '临时借用管理' } },
         { path: 'idle', component: () => import('../views/admin/Idle.vue'), meta: { title: '闲置设备管理' } },
+        { path: 'stats', component: () => import('../views/admin/Stats.vue'), meta: { title: '数据统计' } },
         { path: 'people', component: () => import('../views/admin/People.vue'), meta: { title: '人员管理' } },
       ],
     },

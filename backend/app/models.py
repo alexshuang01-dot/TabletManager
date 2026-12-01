@@ -238,6 +238,7 @@ class DeviceTransaction(Base):
     reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
+    device: Mapped[Device] = relationship()
     from_holder: Mapped[Employee | None] = relationship(foreign_keys=[from_holder_id])
     to_holder: Mapped[Employee | None] = relationship(foreign_keys=[to_holder_id])
     operator: Mapped[Employee] = relationship(foreign_keys=[operator_id])

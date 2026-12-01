@@ -1,7 +1,8 @@
 import { http } from './client'
 import type {
   ActivitySummary, Application, Dashboard, Device, Employee, EmployeeAdmin, EmployeeForm, Holdings, IdleDevice, IdleReport, Loan, LoanRequest,
-  ImportResult, LoanRequestCreate, OffboardResult, Photo, Thresholds, Transaction,
+  ImportResult, LoanRequestCreate, OffboardResult, Overview, Photo, Thresholds, Transaction, TrendPoint,
+  TxFilter, TxRecord,
 } from './types'
 
 const d = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
@@ -13,6 +14,12 @@ export const api = {
 
   // 管理员
   dashboard: () => d(http.get<Dashboard>('/stats/dashboard')),
+  overview: () => d(http.get<Overview>('/stats/overview')),
+  trend: (months: number) => d(http.get<TrendPoint[]>('/stats/trend', { params: { months } })),
+  txSearch: (f: TxFilter, page: number, page_size: number) =>
+    d(http.get<{ total: number; items: TxRecord[] }>('/stats/transactions', { params: { ...f, page, page_size } })),
+  exportDevices: () => d(http.get<Blob>('/stats/export/devices', { responseType: 'blob' })),
+  exportTransactions: (f: TxFilter) => d(http.get<Blob>('/stats/export/transactions', { params: f, responseType: 'blob' })),
   employees: (role?: string) => d(http.get<Employee[]>('/employees', { params: { role } })),
   manageEmployees: (params: { q?: string; role?: string; include_inactive?: boolean }) =>
     d(http.get<EmployeeAdmin[]>('/employees/manage', { params })),
